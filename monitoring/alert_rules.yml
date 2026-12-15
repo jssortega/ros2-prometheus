@@ -1,2 +1,56 @@
-# TODO 5: implementar las cinco reglas descritas en el README.
-groups: []
+
+groups:
+  - name: ros2_security_alerts
+    rules:
+
+      - alert: ROS2ExporterDown
+        expr: up{job="ros2_robot"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "ROS 2 exporter down"
+          description: "Prometheus cannot collect metrics from the robot monitor."
+
+      - alert: InvalidRobotCommands
+        expr: increase(ros2_invalid_commands_total{job="ros2_robot"}[1m]) > 0
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Invalid robot commands detected"
+          description: "Invalid movement commands have been observed during the last minute."
+
+      - alert: RobotCommunicationLost
+        expr: |
+          (time() - ros2_last_message_timestamp_seconds{job="ros2_robot"} > 5)
+          or
+          (
+            (time() - process_start_time_seconds{job="ros2_robot"} > 5)
+            unless
+            (ros2_last_message_timestamp_seconds{job="ros2_robot"} > 0)
+          )
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Robot communication lost"
+          description: "The robot monitor has not received movement commands for more than 5 seconds."
+
+      - alert: RobotBatteryLow
+        expr: ros2_robot_battery_percent{job="ros2_robot"} < 20
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Robot battery low"
+          description: "Robot battery level is below 20%. Current value: {{ $value }}%."
+
+      - alert: HighCommandFrequency
+        expr: rate(ros2_messages_total{job="ros2_robot",topic="/cmd_vel"}[1m]) > 30
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Abnormal command frequency"
+          description: "The average command frequency exceeds 30 Hz. Current frequency: {{ $value }} Hz."

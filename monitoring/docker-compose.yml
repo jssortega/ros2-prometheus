@@ -1,3 +1,4 @@
+
 services:
   prometheus:
     image: prom/prometheus:v3.0.1
@@ -10,6 +11,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - prometheus_data:/prometheus
+
   grafana:
     image: grafana/grafana:11.4.0
     network_mode: host
@@ -17,6 +19,26 @@ services:
       GF_SERVER_HTTP_ADDR: '127.0.0.1'
     volumes:
       - grafana_data:/var/lib/grafana
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    network_mode: host
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=127.0.0.1:9093
+      - --cluster.listen-address=
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    secrets:
+      - discord_webhook
+
 volumes:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
+
+secrets:
+  discord_webhook:
+    file: ./secrets/discord_webhook.txt
